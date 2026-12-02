@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
 - First version of the OMIE integration, created from the Gladys JavaScript template: a price device for the Spain-Portugal day-ahead market (current, next, today's min/max/average, tomorrow's min/max, in €/kWh), configurable zone and refresh interval, a connection test button.
@@ -21,4 +23,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices, the Open-Meteo example and their manifest entries, tests and documentation.
 
-[Unreleased]: https://github.com/gboulvin/gladys-omie/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-omie/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-omie/releases/tag/v1.1.0
