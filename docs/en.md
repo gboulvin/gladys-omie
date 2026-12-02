@@ -1,6 +1,6 @@
 # OMIE
 
-OMIE Spain-Portugal electricity market prices: current price, min/max, next-day price
+OMIE Spain-Portugal electricity prices: current, min/max and next-day price.
 
 ## Installation
 
@@ -10,11 +10,22 @@ OMIE Spain-Portugal electricity market prices: current price, min/max, next-day 
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+- **Price zone**: Spain or Portugal (the two prices differ when the interconnection is saturated).
+- **Refresh interval**: how often the price is read (one minute minimum, 60 s by default).
+- **Test the OMIE connection** button: reads the current price to check that the service answers.
+
+The prices come from the public files of the OMIE day-ahead market: no account, no API key. The service is cloud-only and concerns Spain and Portugal.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+Discover the **OMIE electricity price** device in Gladys. Its features, all in €/kWh, are: current price, next period price, today's lowest, highest and average prices, and tomorrow's lowest and highest prices (available once OMIE publishes them, around 13:00 Madrid time). History is kept for charts.
+
+### Scenes and dashboards
+
+- Trigger **New price period**: fired when a new period starts (every 15 or 60 minutes). Filter on the price level (cheapest of the day, below average, above average, most expensive of the day); variables: price, next price, lowest and highest price of the day.
+- Trigger **Tomorrow's prices published**: fired once OMIE publishes the next day; variables: lowest, highest and average price.
+- Scene action **Refresh OMIE prices**: downloads the prices again; outputs: current, lowest, highest and average price, level, tomorrow's prices available.
+- Dashboard widget **OMIE prices**: current price, level, cheapest and dearest periods, tomorrow's range, price chart and a refresh button.
 
 ## Help
 

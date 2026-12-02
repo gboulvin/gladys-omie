@@ -1,166 +1,208 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
-//
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Dashboard widgets (SDK v0.14+, Gladys 5.1+), declared in the manifest
+// `widgets` and registered by index.js (`onWidgetGet` / `onWidgetAction`).
+// The content is declarative: the core renders it with its own theme.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { FEATURE, featureExternalId } from './devices/omiePrices.js';
+import { loadPrices, summarize } from './prices.js';
 
 const logger = createLogger({ name: 'widgets' });
 
 // Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const PRICES_WIDGET = 'omie_prices';
+const ACTIONS = { REFRESH: 'refresh' };
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
-
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
+const LEVELS = {
+  lowest: {
+    color: WIDGET_COLORS.SUCCESS,
+    value: {
+      en: 'Cheapest of the day',
+      fr: 'Le moins cher du jour',
+      de: 'Günstigster des Tages',
+      es: 'El más barato del día',
+    },
+  },
+  below_average: {
+    color: WIDGET_COLORS.INFO,
+    value: {
+      en: 'Below average',
+      fr: 'Sous la moyenne',
+      de: 'Unter dem Durchschnitt',
+      es: 'Por debajo de la media',
+    },
+  },
+  above_average: {
+    color: WIDGET_COLORS.WARNING,
+    value: {
+      en: 'Above average',
+      fr: 'Au-dessus de la moyenne',
+      de: 'Über dem Durchschnitt',
+      es: 'Por encima de la media',
+    },
+  },
+  highest: {
     color: WIDGET_COLORS.DANGER,
+    value: {
+      en: 'Most expensive of the day',
+      fr: 'Le plus cher du jour',
+      de: 'Teuerster des Tages',
+      es: 'El más caro del día',
+    },
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
-}
+const time = (ms) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(ms));
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
-  }
-  return { value, color };
-}
+const refreshButton = {
+  type: 'button',
+  label: {
+    en: 'Refresh prices',
+    fr: 'Actualiser les prix',
+    de: 'Preise aktualisieren',
+    es: 'Actualizar precios',
+  },
+  icon: 'refresh-cw',
+  style: 'secondary',
+  action: { key: ACTIONS.REFRESH },
+};
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
+  [PRICES_WIDGET]: {
     async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
+      logger.debug(`onWidgetGet <- ${PRICES_WIDGET}`);
+      let summary;
+      try {
+        summary = summarize(await loadPrices(), config.zone);
+      } catch (err) {
+        logger.error('Widget: prices unavailable', err);
+        return {
+          ttl_seconds: 60,
+          components: [
+            {
+              type: 'status',
+              items: [
+                {
+                  label: { en: 'OMIE', fr: 'OMIE', de: 'OMIE', es: 'OMIE' },
+                  icon: 'alert-triangle',
+                  value: {
+                    en: 'Prices unavailable',
+                    fr: 'Prix indisponibles',
+                    de: 'Preise nicht verfügbar',
+                    es: 'Precios no disponibles',
+                  },
+                  color: WIDGET_COLORS.DANGER,
+                },
+              ],
+            },
+            refreshButton,
+          ],
+        };
+      }
+      const level = LEVELS[summary.level];
+      const tomorrow = summary.tomorrow
+        ? {
+            value: `${summary.tomorrow.min} – ${summary.tomorrow.max} €/kWh`,
+            color: WIDGET_COLORS.NEUTRAL,
+          }
+        : {
+            value: {
+              en: 'Not published yet',
+              fr: 'Pas encore publiés',
+              de: 'Noch nicht veröffentlicht',
+              es: 'Aún no publicados',
+            },
+            color: WIDGET_COLORS.NEUTRAL,
+          };
       return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
         ttl_seconds: 300,
         components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
+          // Live tile: follows the published state of the device.
           {
             type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
+            label: {
+              en: 'Current price',
+              fr: 'Prix actuel',
+              de: 'Aktueller Preis',
+              es: 'Precio actual',
+            },
             icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
+            device_feature: featureExternalId(gladys, FEATURE.CURRENT),
           },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
           {
             type: 'status',
             items: [
               {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
+                label: { en: 'Level', fr: 'Niveau', de: 'Stufe', es: 'Nivel' },
+                icon: 'trending-up',
+                ...level,
               },
               {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
+                label: {
+                  en: 'Cheapest period today',
+                  fr: 'Période la moins chère',
+                  de: 'Günstigste Phase heute',
+                  es: 'Periodo más barato hoy',
+                },
+                icon: 'arrow-down',
+                value: `${time(summary.today.minAt)} · ${summary.today.min} €/kWh`,
+                color: WIDGET_COLORS.SUCCESS,
+              },
+              {
+                label: {
+                  en: 'Dearest period today',
+                  fr: 'Période la plus chère',
+                  de: 'Teuerste Phase heute',
+                  es: 'Periodo más caro hoy',
+                },
+                icon: 'arrow-up',
+                value: `${time(summary.today.maxAt)} · ${summary.today.max} €/kWh`,
+                color: WIDGET_COLORS.DANGER,
+              },
+              {
+                label: { en: 'Tomorrow', fr: 'Demain', de: 'Morgen', es: 'Mañana' },
+                icon: 'calendar',
+                ...tomorrow,
               },
             ],
           },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
           {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
+            type: 'chart',
+            title: { en: 'Prices', fr: 'Prix', de: 'Preise', es: 'Precios' },
+            unit: '€/kWh',
+            now_marker: true,
+            series: [{ name: 'OMIE', points: summary.series.slice(0, 300) }],
           },
+          refreshButton,
         ],
       };
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    async action(gladys, { actionKey }) {
+      logger.info(`onWidgetAction <- ${PRICES_WIDGET}.${actionKey}`);
+      if (actionKey === ACTIONS.REFRESH) {
+        await loadPrices({ force: true });
+        return {
+          en: 'Prices updated.',
+          fr: 'Prix mis à jour.',
+          de: 'Preise aktualisiert.',
+          es: 'Precios actualizados.',
+        };
       }
-      // Throwing acks the action as failed: the message reaches the user.
       throw new Error(`Unknown widget action: ${actionKey}`);
     },
   },
 };
 
 /**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
+ * Freshness nudge: ask the core to re-pull every widget now instead of waiting
+ * for the content TTL (config change, reconnection).
  */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {
