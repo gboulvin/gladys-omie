@@ -2,7 +2,7 @@
   "name": "gladys-omie",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "OMIE Spain-Portugal electricity prices for Gladys Assistant.",
   "type": "module",
   "main": "index.js",
   "scripts": {

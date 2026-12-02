@@ -3,177 +3,380 @@
   "type": "device",
   "name": "OMIE",
   "description": {
-    "en": "OMIE Spain-Portugal electricity market prices: current price, min/max, next-day price",
-    "fr": "Intégration OMIE pour Gladys Assistant.",
-    "de": "OMIE-Integration für Gladys Assistant.",
-    "es": "Integración de OMIE para Gladys Assistant."
+    "en": "OMIE Spain-Portugal electricity prices: current, min/max and next-day price",
+    "fr": "Prix de l'électricité OMIE Espagne-Portugal : actuel, min/max et lendemain",
+    "de": "OMIE-Strompreise Spanien-Portugal: aktuell, Min/Max und Preis für morgen",
+    "es": "Precios de electricidad OMIE España-Portugal: actual, mín/máx y mañana"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-omie:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-omie/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Prices come from the public OMIE day-ahead market files: no account, no API key. Pick the zone to follow.",
+        "fr": "Les prix viennent des fichiers publics du marché day-ahead OMIE : pas de compte, pas de clé d'API. Choisissez la zone à suivre.",
+        "de": "Die Preise stammen aus den öffentlichen Day-Ahead-Dateien von OMIE: kein Konto, kein API-Schlüssel. Wählen Sie die Zone.",
+        "es": "Los precios proceden de los ficheros públicos del mercado diario de OMIE: sin cuenta ni clave de API. Elija la zona."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.omie.es/en",
+          "label": {
+            "en": "OMIE website",
+            "fr": "Site d'OMIE",
+            "de": "OMIE-Website",
+            "es": "Sitio web de OMIE"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "zone",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Price zone",
+        "fr": "Zone de prix",
+        "de": "Preiszone",
+        "es": "Zona de precios"
+      },
+      "description": {
+        "en": "Spain and Portugal can have different prices when the interconnection is saturated.",
+        "fr": "L'Espagne et le Portugal peuvent avoir des prix différents quand l'interconnexion est saturée.",
+        "de": "Spanien und Portugal können unterschiedliche Preise haben, wenn die Kopplung ausgelastet ist.",
+        "es": "España y Portugal pueden tener precios distintos cuando la interconexión está saturada."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "es",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "es",
+          "label": {
+            "en": "Spain",
+            "fr": "Espagne",
+            "de": "Spanien",
+            "es": "España"
+          }
+        },
+        {
+          "value": "pt",
+          "label": {
+            "en": "Portugal",
+            "fr": "Portugal",
+            "de": "Portugal",
+            "es": "Portugal"
+          }
+        }
       ]
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the price is read, in seconds (one minute minimum). A price period lasts 15 or 60 minutes.",
+        "fr": "Fréquence de lecture du prix, en secondes (une minute minimum). Une période de prix dure 15 ou 60 minutes.",
+        "de": "Wie oft der Preis gelesen wird, in Sekunden (mindestens eine Minute). Eine Preisperiode dauert 15 oder 60 Minuten.",
+        "es": "Frecuencia de lectura del precio, en segundos (mínimo un minuto). Un periodo de precio dura 15 o 60 minutos."
       },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_omie",
+      "label": {
+        "en": "Test the OMIE connection",
+        "fr": "Tester la connexion à OMIE",
+        "de": "OMIE-Verbindung testen",
+        "es": "Probar la conexión con OMIE"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "new_price_period",
+      "label": {
+        "en": "New price period",
+        "fr": "Nouvelle période de prix",
+        "de": "Neue Preisperiode",
+        "es": "Nuevo periodo de precio"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A new price period starts (every 15 or 60 minutes).",
+        "fr": "Une nouvelle période de prix commence (toutes les 15 ou 60 minutes).",
+        "de": "Eine neue Preisperiode beginnt (alle 15 oder 60 Minuten).",
+        "es": "Empieza un nuevo periodo de precio (cada 15 o 60 minutos)."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "level",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Price level",
+            "fr": "Niveau de prix",
+            "de": "Preisstufe",
+            "es": "Nivel de precio"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "lowest",
+              "label": {
+                "en": "Cheapest of the day",
+                "fr": "Le moins cher du jour",
+                "de": "Günstigster des Tages",
+                "es": "El más barato del día"
+              }
+            },
+            {
+              "value": "below_average",
+              "label": {
+                "en": "Below average",
+                "fr": "Sous la moyenne",
+                "de": "Unter dem Durchschnitt",
+                "es": "Por debajo de la media"
+              }
+            },
+            {
+              "value": "above_average",
+              "label": {
+                "en": "Above average",
+                "fr": "Au-dessus de la moyenne",
+                "de": "Über dem Durchschnitt",
+                "es": "Por encima de la media"
+              }
+            },
+            {
+              "value": "highest",
+              "label": {
+                "en": "Most expensive of the day",
+                "fr": "Le plus cher du jour",
+                "de": "Teuerster des Tages",
+                "es": "El más caro del día"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "level",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Price level",
+            "fr": "Niveau de prix",
+            "de": "Preisstufe",
+            "es": "Nivel de precio"
+          }
+        },
+        {
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "Price (€/kWh)",
+            "fr": "Prix (€/kWh)",
+            "de": "Preis (€/kWh)",
+            "es": "Precio (€/kWh)"
+          }
+        },
+        {
+          "key": "next_price",
+          "type": "number",
+          "label": {
+            "en": "Next price (€/kWh)",
+            "fr": "Prix suivant (€/kWh)",
+            "de": "Nächster Preis (€/kWh)",
+            "es": "Precio siguiente (€/kWh)"
+          }
+        },
+        {
+          "key": "min_price",
+          "type": "number",
+          "label": {
+            "en": "Lowest price today (€/kWh)",
+            "fr": "Prix le plus bas du jour (€/kWh)",
+            "de": "Niedrigster Preis heute (€/kWh)",
+            "es": "Precio más bajo hoy (€/kWh)"
+          }
+        },
+        {
+          "key": "max_price",
+          "type": "number",
+          "label": {
+            "en": "Highest price today (€/kWh)",
+            "fr": "Prix le plus haut du jour (€/kWh)",
+            "de": "Höchster Preis heute (€/kWh)",
+            "es": "Precio más alto hoy (€/kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "tomorrow_prices_published",
+      "label": {
+        "en": "Tomorrow's prices published",
+        "fr": "Prix de demain publiés",
+        "de": "Preise für morgen veröffentlicht",
+        "es": "Precios de mañana publicados"
+      },
+      "description": {
+        "en": "OMIE has published the prices of the next day.",
+        "fr": "OMIE a publié les prix du lendemain.",
+        "de": "OMIE hat die Preise für den nächsten Tag veröffentlicht.",
+        "es": "OMIE ha publicado los precios del día siguiente."
+      },
+      "variables": [
+        {
+          "key": "min_price",
+          "type": "number",
+          "label": {
+            "en": "Lowest price tomorrow (€/kWh)",
+            "fr": "Prix le plus bas de demain (€/kWh)",
+            "de": "Niedrigster Preis morgen (€/kWh)",
+            "es": "Precio más bajo mañana (€/kWh)"
+          }
+        },
+        {
+          "key": "max_price",
+          "type": "number",
+          "label": {
+            "en": "Highest price tomorrow (€/kWh)",
+            "fr": "Prix le plus haut de demain (€/kWh)",
+            "de": "Höchster Preis morgen (€/kWh)",
+            "es": "Precio más alto mañana (€/kWh)"
+          }
+        },
+        {
+          "key": "average_price",
+          "type": "number",
+          "label": {
+            "en": "Average price tomorrow (€/kWh)",
+            "fr": "Prix moyen de demain (€/kWh)",
+            "de": "Durchschnittspreis morgen (€/kWh)",
+            "es": "Precio medio mañana (€/kWh)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_prices",
+      "label": {
+        "en": "Refresh OMIE prices",
+        "fr": "Actualiser les prix OMIE",
+        "de": "OMIE-Preise aktualisieren",
+        "es": "Actualizar precios de OMIE"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Download the prices again and return the current figures.",
+        "fr": "Télécharge à nouveau les prix et renvoie les valeurs actuelles.",
+        "de": "Lädt die Preise erneut herunter und liefert die aktuellen Werte.",
+        "es": "Descarga de nuevo los precios y devuelve los valores actuales."
+      },
+      "timeout_seconds": 30,
       "outputs": [
         {
-          "key": "signalled",
+          "key": "current_price",
+          "type": "number",
+          "label": {
+            "en": "Current price (€/kWh)",
+            "fr": "Prix actuel (€/kWh)",
+            "de": "Aktueller Preis (€/kWh)",
+            "es": "Precio actual (€/kWh)"
+          }
+        },
+        {
+          "key": "min_price",
+          "type": "number",
+          "label": {
+            "en": "Lowest price today (€/kWh)",
+            "fr": "Prix le plus bas du jour (€/kWh)",
+            "de": "Niedrigster Preis heute (€/kWh)",
+            "es": "Precio más bajo hoy (€/kWh)"
+          }
+        },
+        {
+          "key": "max_price",
+          "type": "number",
+          "label": {
+            "en": "Highest price today (€/kWh)",
+            "fr": "Prix le plus haut du jour (€/kWh)",
+            "de": "Höchster Preis heute (€/kWh)",
+            "es": "Precio más alto hoy (€/kWh)"
+          }
+        },
+        {
+          "key": "average_price",
+          "type": "number",
+          "label": {
+            "en": "Average price today (€/kWh)",
+            "fr": "Prix moyen du jour (€/kWh)",
+            "de": "Durchschnittspreis heute (€/kWh)",
+            "es": "Precio medio hoy (€/kWh)"
+          }
+        },
+        {
+          "key": "level",
+          "type": "string",
+          "label": {
+            "en": "Price level",
+            "fr": "Niveau de prix",
+            "de": "Preisstufe",
+            "es": "Nivel de precio"
+          }
+        },
+        {
+          "key": "tomorrow_available",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Tomorrow's prices available",
+            "fr": "Prix de demain disponibles",
+            "de": "Preise für morgen verfügbar",
+            "es": "Precios de mañana disponibles"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "omie_prices",
+      "label": {
+        "en": "OMIE prices",
+        "fr": "Prix OMIE",
+        "de": "OMIE-Preise",
+        "es": "Precios OMIE"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Current price, cheapest and dearest periods, tomorrow and price chart.",
+        "fr": "Prix actuel, périodes les moins et plus chères, demain et courbe des prix.",
+        "de": "Aktueller Preis, günstigste und teuerste Phasen, morgen und Preisverlauf.",
+        "es": "Precio actual, periodos más baratos y caros, mañana y gráfico de precios."
+      },
+      "icon": "zap",
+      "action_timeout_seconds": 30
     }
-  ]
+  ],
+  "countries": ["ES", "PT"]
 }

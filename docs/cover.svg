@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2a4a"/>
+      <stop offset="1" stop-color="#14568c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- price chart -->
+  <g transform="translate(90 250)">
+    <rect x="0" y="120" width="40" height="40" rx="6" fill="#f2b705" opacity="0.55"/>
+    <rect x="60" y="90" width="40" height="70" rx="6" fill="#f2b705" opacity="0.6"/>
+    <rect x="120" y="50" width="40" height="110" rx="6" fill="#f2b705" opacity="0.7"/>
+    <rect x="180" y="0" width="40" height="160" rx="6" fill="#f2b705" opacity="0.85"/>
+    <rect x="240" y="70" width="40" height="90" rx="6" fill="#f2b705" opacity="0.7"/>
+    <rect x="300" y="110" width="40" height="50" rx="6" fill="#f2b705" opacity="0.6"/>
+    <rect x="360" y="130" width="40" height="30" rx="6" fill="#f2b705" opacity="0.55"/>
+    <polyline points="20,110 80,80 140,40 200,-8 260,60 320,100 380,120" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <!-- lightning bolt -->
+  <g transform="translate(560 110)">
+    <circle cx="80" cy="100" r="90" fill="#ffffff" opacity="0.12"/>
+    <polygon points="95,0 20,115 70,115 55,200 140,80 88,80" fill="#f2b705"/>
+  </g>
+  <text x="90" y="170" font-family="DejaVu Sans, Arial, sans-serif" font-size="110" font-weight="700" fill="#ffffff">OMIE</text>
+  <text x="94" y="215" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#cfe3f5">Spain · Portugal electricity prices</text>
+  <text x="94" y="480" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#cfe3f5">€/kWh · Gladys Assistant</text>
+</svg>
