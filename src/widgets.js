@@ -53,12 +53,14 @@ const LEVELS = {
   },
 };
 
-const time = (ms) =>
-  new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Madrid',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(ms));
+// Built once: each Intl.DateTimeFormat holds native memory the GC does not see.
+const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Madrid',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const time = (ms) => TIME_FORMAT.format(new Date(ms));
 
 const refreshButton = {
   type: 'button',

@@ -15,21 +15,23 @@ const FETCH_TIMEOUT_MS = 15_000;
 
 const pad = (n) => String(n).padStart(2, '0');
 
+// Built once: each Intl.DateTimeFormat holds native memory the GC does not
+// see, and this runs for every period of every download.
+const MADRID_PARTS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: MARKET_TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
+
 // Offset (ms) of the Madrid time zone from UTC at a given instant.
 function offsetMs(utcMs) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: MARKET_TIME_ZONE,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
-      .formatToParts(new Date(utcMs))
-      .map((p) => [p.type, Number(p.value)]),
+    MADRID_PARTS.formatToParts(new Date(utcMs)).map((p) => [p.type, Number(p.value)]),
   );
   const asUtc = Date.UTC(
     parts.year,
